@@ -1,0 +1,55 @@
+import random
+import numpy as np
+from tqdm import trange  # opcional, para barra de progreso
+
+# Gridworld 4x4: estados 0..15, acciones: 0=up,1=right,2=down,3=left
+n_states = 16
+n_actions = 4
+goal_state = 15
+walls = set([5, 7])  # ejemplo: casillas que penalizan (opcional)
+
+def step(state, action):
+    row, col = divmod(state, 4)
+    if action == 0: row = max(0, row-1)
+    if action == 1: col = min(3, col+1)
+    if action == 2: row = min(3, row+1)
+    if action == 3: col = max(0, col-1)
+    new_state = row*4 + col
+    if new_state in walls:
+        return new_state, -1, False
+    if new_state == goal_state:
+        return new_state, 1, True
+    return new_state, 0, False
+
+# Hyperparámetros
+alpha = 0.5
+gamma = 0.95
+epsilon = 1.0
+min_epsilon = 0.01
+decay = 0.995
+episodes = 1000
+max_steps = 100
+
+Q = np.zeros((n_states, n_actions))
+
+for ep in range(episodes):
+    state = 0  # inicio en 0
+    for t in range(max_steps):
+        # epsilon-greedy
+        if random.random() < epsilon:
+            action = random.randrange(n_actions)
+        else:
+            action = int(np.argmax(Q[state]))
+        new_state, reward, done = step(state, action)
+        best_next = np.max(Q[new_state])
+        Q[state, action] += alpha * (reward + gamma * best_next - Q[state, action])
+        state = new_state
+        if done:
+            break
+    epsilon = max(min_epsilon, epsilon * decay)
+
+# Mostrar política derivada (flechas)
+actions_map = {0:"↑",1:"→",2:"↓",3:"←"}
+policy = [actions_map[int(np.argmax(Q[s]))] for s in range(n_states)]
+for r in range(4):
+    print(" ".join(policy[r*4:(r+1)*4]))
